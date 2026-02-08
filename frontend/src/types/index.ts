@@ -9,6 +9,10 @@ export interface Peer {
     updated_at?: string;
     preshared_key?: string;
     private_key?: string; // Only available on creation usually, or specific detail view
+    latest_handshake?: number;
+    transfer_rx?: number;
+    transfer_tx?: number;
+    active_endpoint?: string;
 }
 
 export interface PeerCreate {

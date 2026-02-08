@@ -96,3 +96,57 @@ def get_wg_status():
         return exec_result.output.decode()
     except Exception as e:
         raise SystemError(f"Docker error: {str(e)}")
+
+def get_wireguard_stats() -> dict:
+    """
+    Execute 'wg show wg0 dump' and parse into a dict keyed by public_key.
+    Returns:
+        {
+            "public_key": {
+                "preshared_key": str,
+                "endpoint": str,
+                "allowed_ips": str,
+                "latest_handshake": int,
+                "transfer_rx": int,
+                "transfer_tx": int,
+                "persistent_keepalive": str
+            },
+            ...
+        }
+    """
+    client = get_docker_client()
+    try:
+        container = client.containers.get(WG_CONTAINER_NAME)
+        # wg show <interface> dump
+        # Output format:
+        # public-key \t preshared-key \t endpoint \t allowed-ips \t latest-handshake \t transfer-rx \t transfer-tx \t persistent-keepalive
+        exec_result = container.exec_run("wg show wg0 dump")
+        
+        if exec_result.exit_code != 0:
+             # It's possible wg0 is not up yet, returning empty dict is safer than crashing
+             print(f"Warning: Failed to get stats: {exec_result.output.decode()}")
+             return {}
+             
+        output = exec_result.output.decode().strip()
+        stats = {}
+        
+        for line in output.split('\n'):
+            parts = line.split('\t')
+            if len(parts) < 8:
+                continue
+                
+            public_key = parts[0]
+            stats[public_key] = {
+                "preshared_key": parts[1],
+                "endpoint": parts[2],
+                "allowed_ips": parts[3],
+                "latest_handshake": int(parts[4]),
+                "transfer_rx": int(parts[5]),
+                "transfer_tx": int(parts[6]),
+                "persistent_keepalive": parts[7]
+            }
+            
+        return stats
+    except Exception as e:
+        print(f"Error getting WireGuard stats: {e}")
+        return {}

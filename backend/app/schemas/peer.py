@@ -26,7 +26,10 @@ class PeerInDBBase(PeerBase):
         from_attributes = True
 
 class Peer(PeerInDBBase):
-    pass
+    latest_handshake: Optional[int] = 0
+    transfer_rx: Optional[int] = 0
+    transfer_tx: Optional[int] = 0
+    active_endpoint: Optional[str] = None
 
 class PeerDetail(PeerInDBBase):
     private_key: str

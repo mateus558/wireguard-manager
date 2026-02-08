@@ -39,9 +39,13 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatBytes, formatHandshake } from "@/lib/utils";
+import { ArrowDown, ArrowUp, Activity } from "lucide-react";
 
 export function PeerTable() {
-    const { data: peers, error, isLoading } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
+    const { data: peers, error, isLoading } = useSWR<Peer[]>(endpoints.peers.list, fetcher, {
+        refreshInterval: 5000,
+    });
     const { mutate } = useSWRConfig();
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -91,6 +95,8 @@ export function PeerTable() {
                                 <TableHead>Name</TableHead>
                                 <TableHead>Public Key</TableHead>
                                 <TableHead>Allowed IPs</TableHead>
+                                <TableHead>Last Seen</TableHead>
+                                <TableHead>Transfer</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>
                             </TableRow>
                         </TableHeader>
@@ -138,6 +144,33 @@ export function PeerTable() {
                                         </div>
                                     </TableCell>
                                     <TableCell>{peer.allowed_ips}</TableCell>
+                                    <TableCell>
+                                        <div className="flex items-center gap-2 text-sm">
+                                            {peer.latest_handshake && peer.latest_handshake > 0 ? (
+                                                <>
+                                                    <span className={`h-2 w-2 rounded-full ${Date.now() / 1000 - peer.latest_handshake < 180
+                                                            ? "bg-green-500"
+                                                            : "bg-zinc-400"
+                                                        }`} />
+                                                    <span className="text-muted-foreground">{formatHandshake(peer.latest_handshake)}</span>
+                                                </>
+                                            ) : (
+                                                <span className="text-muted-foreground">Never</span>
+                                            )}
+                                        </div>
+                                    </TableCell>
+                                    <TableCell>
+                                        <div className="flex flex-col text-xs text-muted-foreground">
+                                            <div className="flex items-center gap-1">
+                                                <ArrowDown className="h-3 w-3" />
+                                                <span>{formatBytes(peer.transfer_rx || 0)}</span>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <ArrowUp className="h-3 w-3" />
+                                                <span>{formatBytes(peer.transfer_tx || 0)}</span>
+                                            </div>
+                                        </div>
+                                    </TableCell>
                                     <TableCell className="text-right flex justify-end gap-2">
                                         <Tooltip>
                                             <TooltipTrigger asChild>
@@ -211,7 +244,7 @@ export function PeerTable() {
                             ))}
                             {filteredPeers?.length === 0 && (
                                 <TableRow>
-                                    <TableCell colSpan={5} className="h-32 text-center">
+                                    <TableCell colSpan={7} className="h-32 text-center">
                                         <div className="flex flex-col items-center justify-center gap-2">
                                             <p className="text-muted-foreground">No peers found.</p>
                                             <PeerModal trigger={<Button variant="outline">Add your first Peer</Button>} />

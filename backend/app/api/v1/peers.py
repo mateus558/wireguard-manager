@@ -13,6 +13,24 @@ router = APIRouter()
 @router.get("", response_model=List[Peer])
 def read_peers(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     peers = db.query(PeerModel).offset(skip).limit(limit).all()
+    
+    # Fetch live stats
+    wg_stats = sys_exec.get_wireguard_stats()
+    
+    # Merge stats
+    for peer in peers:
+        if peer.public_key in wg_stats:
+            stat = wg_stats[peer.public_key]
+            peer.latest_handshake = stat.get("latest_handshake", 0)
+            peer.transfer_rx = stat.get("transfer_rx", 0)
+            peer.transfer_tx = stat.get("transfer_tx", 0)
+            peer.active_endpoint = stat.get("endpoint")
+        else:
+            peer.latest_handshake = 0
+            peer.transfer_rx = 0
+            peer.transfer_tx = 0
+            peer.active_endpoint = None
+            
     return peers
 
 @router.post("", response_model=PeerDetail)
