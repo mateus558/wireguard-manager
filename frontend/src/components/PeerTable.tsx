@@ -16,21 +16,34 @@ import { Button } from "@/components/ui/button";
 import { Peer } from "@/types";
 import { QRCodeView } from "./QRCodeView";
 import { Dialog, DialogContent, DialogTrigger } from "./ui/dialog";
-import { QrCode, Trash2 } from "lucide-react";
+import { Copy, QrCode, Trash2 } from "lucide-react";
 import api from "@/lib/api";
+import { toast } from "sonner";
+import { PeerModal } from "./PeerModal";
 
 export function PeerTable() {
     const { data: peers, error, isLoading } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
     const { mutate } = useSWRConfig();
 
-    if (isLoading) return <div>Loading...</div>;
-    if (error) return <div>Error loading peers</div>;
+    if (isLoading) return <div className="text-center py-4">Loading peers...</div>;
+    if (error) return <div className="text-center py-4 text-destructive">Error loading peers</div>;
 
     const handleDelete = async (id: number) => {
         if (confirm("Are you sure you want to delete this peer?")) {
-            await api.delete(endpoints.peers.delete(id));
-            mutate(endpoints.peers.list);
+            try {
+                await api.delete(endpoints.peers.delete(id));
+                toast.success("Peer deleted successfully");
+                mutate(endpoints.peers.list);
+            } catch (err) {
+                console.error("Failed to delete peer", err);
+                toast.error("Failed to delete peer");
+            }
         }
+    };
+
+    const copyToClipboard = (text: string) => {
+        navigator.clipboard.writeText(text);
+        toast.success("Public key copied to clipboard");
     };
 
     return (
@@ -49,13 +62,37 @@ export function PeerTable() {
                     {peers?.map((peer: Peer) => (
                         <TableRow key={peer.id}>
                             <TableCell>
-                                <Badge variant={peer.enabled ? "default" : "secondary"}>
+                                <Badge
+                                    variant={peer.enabled ? "default" : "secondary"}
+                                    className="flex w-fit items-center gap-2"
+                                >
+                                    {peer.enabled && (
+                                        <span className="relative flex h-2 w-2">
+                                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                            <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                                        </span>
+                                    )}
+                                    {!peer.enabled && (
+                                        <span className="flex h-2 w-2 rounded-full bg-zinc-500" />
+                                    )}
                                     {peer.enabled ? "Active" : "Disabled"}
                                 </Badge>
                             </TableCell>
                             <TableCell className="font-medium">{peer.name}</TableCell>
                             <TableCell className="font-mono text-xs">
-                                {peer.public_key.substring(0, 10)}...
+                                <div className="flex items-center gap-2">
+                                    <span className="truncate max-w-[100px]" title={peer.public_key}>
+                                        {peer.public_key.substring(0, 10)}...
+                                    </span>
+                                    <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-6 w-6"
+                                        onClick={() => copyToClipboard(peer.public_key)}
+                                    >
+                                        <Copy className="h-3 w-3" />
+                                    </Button>
+                                </div>
                             </TableCell>
                             <TableCell>{peer.allowed_ips}</TableCell>
                             <TableCell className="text-right flex justify-end gap-2">
@@ -82,8 +119,11 @@ export function PeerTable() {
                     ))}
                     {peers?.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={5} className="h-24 text-center">
-                                No peers found.
+                            <TableCell colSpan={5} className="h-32 text-center">
+                                <div className="flex flex-col items-center justify-center gap-2">
+                                    <p className="text-muted-foreground">No peers found.</p>
+                                    <PeerModal trigger={<Button variant="outline">Add your first Peer</Button>} />
+                                </div>
                             </TableCell>
                         </TableRow>
                     )}
