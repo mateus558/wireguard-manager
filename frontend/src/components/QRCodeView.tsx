@@ -1,5 +1,3 @@
-"use client";
-
 import { QRCodeCanvas } from "qrcode.react";
 import { useEffect, useState } from "react";
 import { endpoints, fetcher } from "@/lib/api";
@@ -7,6 +5,7 @@ import useSWR from "swr";
 import { Button } from "./ui/button";
 import { Copy, Download } from "lucide-react";
 import { toast } from "sonner";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface QRCodeViewProps {
     peerId: number;
@@ -33,6 +32,7 @@ export function QRCodeView({ peerId }: QRCodeViewProps) {
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
+        URL.revokeObjectURL(url);
         toast.success("Config downloaded");
     };
 
@@ -42,27 +42,33 @@ export function QRCodeView({ peerId }: QRCodeViewProps) {
     };
 
     return (
-        <div className="flex flex-col items-center gap-6 p-4">
-            <div className="bg-white p-4 rounded-xl shadow-sm">
-                <QRCodeCanvas value={config} size={200} level="M" />
-            </div>
+        <div className="flex flex-col items-center gap-4 w-full">
+            <Tabs defaultValue="scan" className="w-full">
+                <TabsList className="grid w-full grid-cols-2">
+                    <TabsTrigger value="scan">Scan</TabsTrigger>
+                    <TabsTrigger value="config">Config</TabsTrigger>
+                </TabsList>
 
-            <div className="w-full space-y-4">
-                <div className="bg-muted p-4 rounded-lg border text-xs font-mono overflow-x-auto max-h-48">
-                    <pre className="whitespace-pre-wrap break-all">{config}</pre>
-                </div>
+                <TabsContent value="scan" className="flex justify-center py-4 bg-white rounded-lg mt-4 border shadow-sm">
+                    <QRCodeCanvas value={config} size={200} level="M" />
+                </TabsContent>
 
-                <div className="flex gap-2 w-full">
-                    <Button onClick={copyConfig} variant="outline" className="flex-1 gap-2">
-                        <Copy size={16} />
-                        Copy Config
-                    </Button>
-                    <Button onClick={downloadConfig} className="flex-1 gap-2">
-                        <Download size={16} />
-                        Download
-                    </Button>
-                </div>
-            </div>
+                <TabsContent value="config" className="space-y-4 mt-4">
+                    <pre className="text-[10px] bg-zinc-950 text-zinc-50 p-4 rounded-lg w-full overflow-x-auto max-h-[300px] border border-zinc-800 font-mono whitespace-pre-wrap break-all">
+                        {config}
+                    </pre>
+                    <div className="flex gap-2 w-full">
+                        <Button onClick={copyConfig} variant="outline" className="flex-1 gap-2">
+                            <Copy size={16} />
+                            Copy
+                        </Button>
+                        <Button onClick={downloadConfig} className="flex-1 gap-2">
+                            <Download size={16} />
+                            Download
+                        </Button>
+                    </div>
+                </TabsContent>
+            </Tabs>
         </div>
     );
 }

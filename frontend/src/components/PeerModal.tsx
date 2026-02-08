@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSWRConfig } from "swr";
+import useSWR from "swr";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -16,7 +17,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Peer } from "@/types";
-import api, { endpoints } from "@/lib/api";
+import api, { endpoints, fetcher } from "@/lib/api";
+import { toast } from "sonner";
 
 interface PeerModalProps {
     initialData?: Peer;
@@ -28,12 +30,38 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
     const [open, setOpen] = useState(false);
     const [loading, setLoading] = useState(false);
     const { mutate } = useSWRConfig();
+    const { data: peers } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
 
     const [formData, setFormData] = useState({
         name: initialData?.name || "",
-        allowed_ips: initialData?.allowed_ips || "10.0.0.2/32",
+        allowed_ips: initialData?.allowed_ips || "",
         enabled: initialData?.enabled ?? true,
     });
+
+    useEffect(() => {
+        if (open && !initialData && peers) {
+            // Smart IP Suggestion logic
+            const usedIps = peers.map(p => {
+                const match = p.allowed_ips.match(/10\.0\.0\.(\d+)\/32/);
+                return match ? parseInt(match[1]) : 0;
+            });
+
+            // Start checking from 2 (1 is usually server)
+            const maxIp = Math.max(1, ...usedIps);
+            const nextIp = maxIp + 1;
+
+            setFormData(prev => ({
+                ...prev,
+                allowed_ips: `10.0.0.${nextIp}/32`
+            }));
+        } else if (open && initialData) {
+            setFormData({
+                name: initialData.name,
+                allowed_ips: initialData.allowed_ips,
+                enabled: initialData.enabled,
+            });
+        }
+    }, [open, initialData, peers]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -41,14 +69,21 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
         try {
             if (initialData) {
                 // Edit logic (TODO)
+                console.log("Edit not implemented yet");
             } else {
                 await api.post(endpoints.peers.create, formData);
+                toast.success("Peer added successfully");
             }
             mutate(endpoints.peers.list);
             setOpen(false);
             onSuccess?.();
+            // Reset form for next time (though useEffect handles it mostly)
+            if (!initialData) {
+                setFormData(prev => ({ ...prev, name: "" }));
+            }
         } catch (error) {
             console.error(error);
+            toast.error("Failed to add peer");
         } finally {
             setLoading(false);
         }

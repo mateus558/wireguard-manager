@@ -20,6 +20,17 @@ import { Copy, QrCode, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "sonner";
 import { PeerModal } from "./PeerModal";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+    AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export function PeerTable() {
     const { data: peers, error, isLoading } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
@@ -29,15 +40,13 @@ export function PeerTable() {
     if (error) return <div className="text-center py-4 text-destructive">Error loading peers</div>;
 
     const handleDelete = async (id: number) => {
-        if (confirm("Are you sure you want to delete this peer?")) {
-            try {
-                await api.delete(endpoints.peers.delete(id));
-                toast.success("Peer deleted successfully");
-                mutate(endpoints.peers.list);
-            } catch (err) {
-                console.error("Failed to delete peer", err);
-                toast.error("Failed to delete peer");
-            }
+        try {
+            await api.delete(endpoints.peers.delete(id));
+            toast.success("Peer deleted successfully");
+            mutate(endpoints.peers.list);
+        } catch (err) {
+            console.error("Failed to delete peer", err);
+            toast.error("Failed to delete peer");
         }
     };
 
@@ -107,13 +116,30 @@ export function PeerTable() {
                                     </DialogContent>
                                 </Dialog>
 
-                                <Button
-                                    variant="destructive"
-                                    size="icon"
-                                    onClick={() => handleDelete(peer.id)}
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                <AlertDialog>
+                                    <AlertDialogTrigger asChild>
+                                        <Button variant="destructive" size="icon">
+                                            <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                    </AlertDialogTrigger>
+                                    <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                            <AlertDialogDescription>
+                                                This action will permanently delete the peer <strong>{peer.name}</strong> and remove their configuration.
+                                            </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                            <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                            <AlertDialogAction
+                                                onClick={() => handleDelete(peer.id)}
+                                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                            >
+                                                Delete
+                                            </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                    </AlertDialogContent>
+                                </AlertDialog>
                             </TableCell>
                         </TableRow>
                     ))}

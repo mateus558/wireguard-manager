@@ -10,6 +10,8 @@ import { endpoints, fetcher } from "@/lib/api";
 import { Peer } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { ModeToggle } from "@/components/mode-toggle";
+
 export default function Home() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
@@ -30,6 +32,7 @@ export default function Home() {
           </p>
         </div>
         <div className="flex gap-2">
+          <ModeToggle />
           <button
             onClick={() => setIsSettingsOpen(true)}
             className="p-2 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
