@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Peer } from "@/types";
 import api, { endpoints, fetcher } from "@/lib/api";
+import { getNextAvailableIP } from "@/lib/ip"; // Import the new function
 import { toast } from "sonner";
 
 interface PeerModalProps {
@@ -40,19 +41,12 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
 
     useEffect(() => {
         if (open && !initialData && peers) {
-            // Smart IP Suggestion logic
-            const usedIps = peers.map(p => {
-                const match = p.allowed_ips.match(/10\.0\.0\.(\d+)\/32/);
-                return match ? parseInt(match[1]) : 0;
-            });
-
-            // Start checking from 2 (1 is usually server)
-            const maxIp = Math.max(1, ...usedIps);
-            const nextIp = maxIp + 1;
+            // Use the utility to get the next IP
+            const nextIp = getNextAvailableIP(peers);
 
             setFormData(prev => ({
                 ...prev,
-                allowed_ips: `10.0.0.${nextIp}/32`
+                allowed_ips: nextIp
             }));
         } else if (open && initialData) {
             setFormData({
