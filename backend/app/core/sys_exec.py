@@ -67,8 +67,10 @@ def run_wg_syncconf(conf_path: str):
         # Inside wireguard container, it is /config/wg0.conf.
         # So we should hardcode the internal path or map it.
         
-        # We can just run syncconf on existing wg0 interface
-        exec_result = container.exec_run("wg syncconf wg0 /config/wg_confs/wg0.conf")
+        # Strip wg-quick specific options (Address, DNS, etc.) before syncing
+        # wg syncconf only accepts native WireGuard keys.
+        sync_cmd = "grep -vE 'Address|DNS|PostUp|PostDown|MTU|Table|SaveConfig' /config/wg_confs/wg0.conf | wg syncconf wg0 /dev/stdin"
+        exec_result = container.exec_run(["sh", "-c", sync_cmd])
         
         if exec_result.exit_code != 0:
             raise SystemError(f"Failed to sync configuration: {exec_result.output.decode()}")

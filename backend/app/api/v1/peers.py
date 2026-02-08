@@ -45,8 +45,9 @@ def create_peer(peer_in: PeerCreate, db: Session = Depends(get_db)):
 
     # 4. Update WireGuard config
     all_peers = db.query(PeerModel).all()
+    settings = get_or_create_settings(db)
     try:
-        config.write_server_config(all_peers)
+        config.write_server_config(all_peers, settings=settings)
         sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
     except Exception as e:
         print(f"Failed to sync WireGuard config: {e}")
@@ -82,8 +83,9 @@ def delete_peer(peer_id: int, db: Session = Depends(get_db)):
 
     # Sync after delete
     all_peers = db.query(PeerModel).all()
+    settings = get_or_create_settings(db)
     try:
-        config.write_server_config(all_peers)
+        config.write_server_config(all_peers, settings=settings)
         sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
     except Exception as e:
         print(f"Failed to sync WireGuard config after delete: {e}")

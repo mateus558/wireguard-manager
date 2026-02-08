@@ -100,51 +100,49 @@ AllowedIPs = {peer.allowed_ips}
     
     return "\n".join(config_blocks)
 
-def write_server_config(peers: List[Peer], output_path: str = "/etc/wireguard/wg_confs/wg0.conf"):
+def write_server_config(peers: List[Peer], settings = None, output_path: str = "/etc/wireguard/wg_confs/wg0.conf"):
     """
     Writes the full server configuration to disk.
-    WARNING: This requires the server's [Interface] part to be known or preserved.
-    For MVP, we might append to a template or rewrite the whole file if we manage the Interface too.
-    
-    For now, let's assume we rewrite the whole file and take the Interface config from settings.
     """
     
-    # Placeholder for server interface config
+    # 1. Prepare default Interface block from settings
+    if settings:
+        interface_address = settings.server_interface_address
+        listen_port = settings.listen_port
+    else:
+        interface_address = "10.0.0.1/24"
+        listen_port = 51820
+
     server_interface = f"""[Interface]
-Address = 10.0.0.1/24
-ListenPort = 51820
+Address = {interface_address}
+ListenPort = {listen_port}
 PrivateKey = {SERVER_PRIVATE_KEY}
 PostUp = iptables -A FORWARD -i wg0 -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
 PostDown = iptables -D FORWARD -i wg0 -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
 """
 
-    peer_blocks = generate_server_config_block(peers)
-    
-    full_config = server_interface + "\n" + peer_blocks
-    
-    # In production config generation, we'd write this to a temp file first then move it.
-    # For now, just return the string or write to a dummy path in dev.
-    
-    # If output_path exists, read the [Interface] section from it to preserve keys/port
-    # This is a simple parser, might be better to uses configparser but wg config is simple enough
-    
-    import os
+    # 2. Try to preserve the existing PrivateKey if file exists
     if os.path.exists(output_path):
         with open(output_path, "r") as f:
             content = f.read()
-            # Extract Interface block
+            # Extract existing Interface block to preserve keys/port if no manual override
             if "[Interface]" in content:
-                # Find end of Interface block (start of next block or end of file)
-                # This is a bit hacky, but sufficient for now.
-                # Better: assume [Interface] is at the top.
                 parts = content.split("[Peer]")
-                server_interface = parts[0].strip()
-    
+                existing_interface = parts[0].strip()
+                
+                # If we have settings, we might want to update Address/Port but KEEP PrivateKey
+                # Simple way: use settings values but keep PrivateKey from existing_interface
+                for line in existing_interface.splitlines():
+                    if "PrivateKey" in line:
+                        server_interface = server_interface.replace(f"PrivateKey = {SERVER_PRIVATE_KEY}", line.strip())
+                        break
+
+    # 3. Generate peer blocks
     peer_blocks = generate_server_config_block(peers)
     
     full_config = server_interface + "\n\n" + peer_blocks
     
-    # Write to file
+    # 4. Write to file
     with open(output_path, "w") as f:
         f.write(full_config)
         

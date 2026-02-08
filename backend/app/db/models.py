@@ -22,6 +22,8 @@ class Settings(Base):
     id = Column(Integer, primary_key=True, index=True)
     # Single row enforcement can be done in logic or check constraint, logic is easier for MVP
     endpoint_address = Column(String, default="vpn.example.com:51820")
+    server_interface_address = Column(String, default="10.0.0.1/24")
+    listen_port = Column(Integer, default=51820)
     dns = Column(String, default="1.1.1.1")
     mtu = Column(Integer, default=1420)
     persistent_keepalive = Column(Integer, default=25)

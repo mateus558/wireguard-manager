@@ -14,6 +14,8 @@ def get_or_create_settings(db: Session) -> SettingsModel:
         # Default defaults
         settings = SettingsModel(
             endpoint_address=os.getenv("SERVER_ENDPOINT", "localhost:51820"),
+            server_interface_address="10.0.0.1/24",
+            listen_port=51820,
             dns="1.1.1.1",
             mtu=1420,
             persistent_keepalive=25,
@@ -33,6 +35,8 @@ def update_settings(settings_in: SettingsUpdate, db: Session = Depends(get_db)):
     settings = get_or_create_settings(db)
     
     settings.endpoint_address = settings_in.endpoint_address
+    settings.server_interface_address = settings_in.server_interface_address
+    settings.listen_port = settings_in.listen_port
     settings.dns = settings_in.dns
     settings.mtu = settings_in.mtu
     settings.persistent_keepalive = settings_in.persistent_keepalive
@@ -40,4 +44,15 @@ def update_settings(settings_in: SettingsUpdate, db: Session = Depends(get_db)):
     
     db.commit()
     db.refresh(settings)
+
+    # Sync WireGuard config when settings change
+    from app.core import config, sys_exec
+    from app.db.models import Peer as PeerModel
+    all_peers = db.query(PeerModel).all()
+    try:
+        config.write_server_config(all_peers, settings=settings)
+        sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
+    except Exception as e:
+        print(f"Failed to sync WireGuard config after settings update: {e}")
+
     return settings

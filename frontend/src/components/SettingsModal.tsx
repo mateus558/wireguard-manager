@@ -80,6 +80,32 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                             </p>
                         </div>
 
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className="block text-xs font-medium text-zinc-400 mb-1 uppercase tracking-wider">
+                                    Server Internal IP
+                                </label>
+                                <input
+                                    type="text"
+                                    value={settings.server_interface_address}
+                                    onChange={(e) => setSettings({ ...settings, server_interface_address: e.target.value })}
+                                    className="w-full bg-zinc-800/50 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                                    placeholder="10.0.0.1/24"
+                                />
+                            </div>
+                            <div>
+                                <label className="block text-xs font-medium text-zinc-400 mb-1 uppercase tracking-wider">
+                                    Listen Port
+                                </label>
+                                <input
+                                    type="number"
+                                    value={settings.listen_port}
+                                    onChange={(e) => setSettings({ ...settings, listen_port: parseInt(e.target.value) })}
+                                    className="w-full bg-zinc-800/50 border border-white/10 rounded-lg px-4 py-2 text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50"
+                                />
+                            </div>
+                        </div>
+
                         <div>
                             <label className="block text-xs font-medium text-zinc-400 mb-1 uppercase tracking-wider">
                                 DNS Servers
