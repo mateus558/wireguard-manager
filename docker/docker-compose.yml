@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  wireguard:
+    image: linuxserver/wireguard:latest
+    container_name: wg-manager-vpn
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+    volumes:
+      - ./config:/config
+      - /lib/modules:/lib/modules
+    ports:
+      - "51820:51820/udp"
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../docker/Dockerfile.backend
+    container_name: wg-manager-backend
+    volumes:
+      - ../backend/app:/app/app
+      - ./config:/etc/wireguard # Share config with WireGuard container
+      - ./data:/app/data
+      - /var/run/docker.sock:/var/run/docker.sock # Control WireGuard container
+    environment:
+      - DATABASE_URL=sqlite:///./data/app.db
+      - WG_CONTAINER_NAME=wg-manager-vpn
+    restart: unless-stopped
+    depends_on:
+      - wireguard
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../docker/Dockerfile.frontend
+    container_name: wg-manager-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+    restart: unless-stopped
+    depends_on:
+      - backend
