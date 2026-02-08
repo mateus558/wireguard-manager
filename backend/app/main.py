@@ -24,6 +24,7 @@ app.add_middleware(
 )
 
 app.include_router(peers.router, prefix="/api/v1/peers", tags=["peers"])
+app.include_router(settings.router, prefix="/api/v1/settings", tags=["settings"])
 app.include_router(status.router, prefix="/api/v1/status", tags=["status"])
 
 @app.on_event("startup")
