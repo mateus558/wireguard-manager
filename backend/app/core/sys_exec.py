@@ -68,7 +68,7 @@ def run_wg_syncconf(conf_path: str):
         # So we should hardcode the internal path or map it.
         
         # We can just run syncconf on existing wg0 interface
-        exec_result = container.exec_run("wg syncconf wg0 /config/wg0.conf")
+        exec_result = container.exec_run("wg syncconf wg0 /config/wg_confs/wg0.conf")
         
         if exec_result.exit_code != 0:
             raise SystemError(f"Failed to sync configuration: {exec_result.output.decode()}")

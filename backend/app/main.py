@@ -36,7 +36,7 @@ async def startup_event():
     from app.core import config, crypto
     
     # Default path inside container (or local dev)
-    conf_path = "/etc/wireguard/wg0.conf"
+    conf_path = "/etc/wireguard/wg_confs/wg0.conf"
     
     # Check if file exists and is non-empty
     if not os.path.exists(conf_path) or os.path.getsize(conf_path) == 0:

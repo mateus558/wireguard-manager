@@ -2,22 +2,65 @@ from app.schemas.peer import Peer
 from typing import List
 
 # TODO: Move these to settings
+import os
+
+# TODO: Move these to settings
 SERVER_PRIVATE_KEY = "SERVER_PRIVATE_KEY_PLACEHOLDER" # Should be loaded from env or db
 SERVER_PUBLIC_KEY = "SERVER_PUBLIC_KEY_PLACEHOLDER"
-SERVER_ENDPOINT = "vpn.example.com:51820"
-SERVER_ALLOWED_IPS = "0.0.0.0/0, ::/0"
+SERVER_ENDPOINT = os.getenv("SERVER_ENDPOINT", "localhost:51820")
+SERVER_ALLOWED_IPS = os.getenv("SERVER_ALLOWED_IPS", "0.0.0.0/0, ::/0")
+
+def get_server_public_key(conf_path: str = "/etc/wireguard/wg_confs/wg0.conf") -> str:
+    """
+    Attempts to retrieve the server's public key.
+    1. Checks if SERVER_PUBLIC_KEY is set (and not placeholder)
+    2. Reads PrivateKey from wg0.conf and derives PublicKey
+    """
+    global SERVER_PUBLIC_KEY
+    if SERVER_PUBLIC_KEY and "PLACEHOLDER" not in SERVER_PUBLIC_KEY:
+        return SERVER_PUBLIC_KEY
+        
+    if os.path.exists(conf_path):
+        try:
+            with open(conf_path, "r") as f:
+                content = f.read()
+                # Simple parsing for PrivateKey
+                for line in content.splitlines():
+                    line = line.strip()
+                    if line.startswith("PrivateKey"):
+                        parts = line.split("=")
+                        if len(parts) >= 2:
+                            # Split by # to remove inline comments
+                            value_part = parts[1].split("#")[0]
+                            private_key = value_part.strip()
+                            
+                            # Validate 44 chars ending in = for standard WG key
+                            if len(private_key) == 44 and private_key.endswith("="):
+                                from app.core import crypto
+                                return crypto.generate_public_key(private_key)
+                            elif len(private_key) == 43:
+                                # Fix missing padding if present
+                                private_key += "="
+                                from app.core import crypto
+                                return crypto.generate_public_key(private_key)
+        except Exception as e:
+            print(f"Error reading server config: {e}")
+            
+    return "SERVER_PUBLIC_KEY_NOT_FOUND"
 
 def generate_peer_config(peer: Peer) -> str:
     """
     Generate the configuration file content for a peer (client).
     """
+    server_pub_key = get_server_public_key()
+    
     config = f"""[Interface]
 PrivateKey = {peer.private_key}
 Address = {peer.allowed_ips}
 # DNS = 1.1.1.1
 
 [Peer]
-PublicKey = {SERVER_PUBLIC_KEY}
+PublicKey = {server_pub_key}
 Endpoint = {SERVER_ENDPOINT}
 AllowedIPs = {SERVER_ALLOWED_IPS}
 PersistentKeepalive = 25
@@ -51,7 +94,7 @@ AllowedIPs = {peer.allowed_ips}
     
     return "\n".join(config_blocks)
 
-def write_server_config(peers: List[Peer], output_path: str = "/etc/wireguard/wg0.conf"):
+def write_server_config(peers: List[Peer], output_path: str = "/etc/wireguard/wg_confs/wg0.conf"):
     """
     Writes the full server configuration to disk.
     WARNING: This requires the server's [Interface] part to be known or preserved.
