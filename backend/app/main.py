@@ -64,7 +64,7 @@ async def startup_event():
 
         # Create a default configuration
         server_interface = f"""[Interface]
-Address = 10.13.13.1/24
+Address = 10.0.0.1/24
 ListenPort = 51820
 PrivateKey = {private_key}
 PostUp = iptables -A FORWARD -i wg0 -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
