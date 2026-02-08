@@ -62,8 +62,8 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
         setLoading(true);
         try {
             if (initialData) {
-                // Edit logic (TODO)
-                console.log("Edit not implemented yet");
+                await api.put(endpoints.peers.update(initialData.id), formData);
+                toast.success("Peer updated successfully");
             } else {
                 await api.post(endpoints.peers.create, formData);
                 toast.success("Peer added successfully");
@@ -77,7 +77,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
             }
         } catch (error) {
             console.error(error);
-            toast.error("Failed to add peer");
+            toast.error(initialData ? "Failed to update peer" : "Failed to add peer");
         } finally {
             setLoading(false);
         }

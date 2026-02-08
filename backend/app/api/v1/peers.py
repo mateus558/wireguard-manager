@@ -72,6 +72,30 @@ def get_peer_config(peer_id: int, db: Session = Depends(get_db)):
     settings = get_or_create_settings(db)
     return config.generate_peer_config(peer, settings)
 
+@router.put("/{peer_id}", response_model=PeerDetail)
+def update_peer(peer_id: int, peer_in: PeerUpdate, db: Session = Depends(get_db)):
+    peer = db.query(PeerModel).filter(PeerModel.id == peer_id).first()
+    if not peer:
+        raise HTTPException(status_code=404, detail="Peer not found")
+    
+    update_data = peer_in.dict(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(peer, field, value)
+    
+    db.commit()
+    db.refresh(peer)
+    
+    # Sync config
+    all_peers = db.query(PeerModel).all()
+    settings = get_or_create_settings(db)
+    try:
+        config.write_server_config(all_peers, settings=settings)
+        sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
+    except Exception as e:
+        print(f"Failed to sync WireGuard config: {e}")
+        
+    return peer
+
 @router.delete("/{peer_id}", response_model=Peer)
 def delete_peer(peer_id: int, db: Session = Depends(get_db)):
     peer = db.query(PeerModel).filter(PeerModel.id == peer_id).first()

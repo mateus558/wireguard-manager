@@ -9,6 +9,7 @@ import useSWR from "swr";
 import { endpoints, fetcher } from "@/lib/api";
 import { Peer } from "@/types";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 import { ModeToggle } from "@/components/mode-toggle";
 
@@ -33,13 +34,14 @@ export default function Home() {
         </div>
         <div className="flex gap-2">
           <ModeToggle />
-          <button
+          <Button
+            variant="outline"
+            size="icon"
             onClick={() => setIsSettingsOpen(true)}
-            className="p-2 rounded-lg border border-white/10 hover:bg-white/5 transition-colors"
             title="Server Settings"
           >
-            <SettingsIcon size={20} className="text-zinc-400" />
-          </button>
+            <SettingsIcon size={20} className="text-zinc-600 dark:text-zinc-400" />
+          </Button>
           <PeerModal />
         </div>
       </div>
