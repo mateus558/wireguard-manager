@@ -48,22 +48,28 @@ def get_server_public_key(conf_path: str = "/etc/wireguard/wg_confs/wg0.conf") -
             
     return "SERVER_PUBLIC_KEY_NOT_FOUND"
 
-def generate_peer_config(peer: Peer) -> str:
+def generate_peer_config(peer: Peer, settings = None) -> str:
     """
     Generate the configuration file content for a peer (client).
     """
     server_pub_key = get_server_public_key()
     
+    # Defaults if settings not provided
+    endpoint = settings.endpoint_address if settings else SERVER_ENDPOINT
+    dns = settings.dns if settings else "1.1.1.1"
+    allowed_ips = settings.default_allowed_ips if settings else SERVER_ALLOWED_IPS
+    persistent_keepalive = settings.persistent_keepalive if settings else 25
+
     config = f"""[Interface]
 PrivateKey = {peer.private_key}
 Address = {peer.allowed_ips}
-# DNS = 1.1.1.1
+DNS = {dns}
 
 [Peer]
 PublicKey = {server_pub_key}
-Endpoint = {SERVER_ENDPOINT}
-AllowedIPs = {SERVER_ALLOWED_IPS}
-PersistentKeepalive = 25
+Endpoint = {endpoint}
+AllowedIPs = {allowed_ips}
+PersistentKeepalive = {persistent_keepalive}
 """
     if peer.preshared_key:
         config = config.replace("[Peer]\n", f"[Peer]\nPresharedKey = {peer.preshared_key}\n")

@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from app.api.v1 import peers, status
+from app.api.v1 import peers, status, settings
 from app.db.session import engine, Base
 
 # Create tables on startup

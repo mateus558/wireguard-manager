@@ -60,13 +60,16 @@ def read_peer(peer_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Peer not found")
     return peer
 
+from app.api.v1.settings import get_or_create_settings
+
 @router.get("/{peer_id}/config", response_class=PlainTextResponse)
 def get_peer_config(peer_id: int, db: Session = Depends(get_db)):
     peer = db.query(PeerModel).filter(PeerModel.id == peer_id).first()
     if peer is None:
         raise HTTPException(status_code=404, detail="Peer not found")
     
-    return config.generate_peer_config(peer)
+    settings = get_or_create_settings(db)
+    return config.generate_peer_config(peer, settings)
 
 @router.delete("/{peer_id}", response_model=Peer)
 def delete_peer(peer_id: int, db: Session = Depends(get_db)):
