@@ -1,6 +1,7 @@
 import subprocess
 import os
 import docker
+import shutil
 
 class SystemError(Exception):
     pass
@@ -12,6 +13,41 @@ def get_docker_client():
         return docker.from_env()
     except Exception as e:
         raise SystemError(f"Failed to connect to Docker: {str(e)}")
+
+def run_command(cmd: list) -> str:
+    """
+    Run a command locally if available, otherwise try inside the WireGuard container.
+    Returns stdout string.
+    """
+    # Try local first
+    executable = cmd[0]
+    if shutil.which(executable):
+        try:
+            result = subprocess.run(
+                cmd,
+                capture_output=True,
+                text=True,
+                check=True
+            )
+            return result.stdout.strip()
+        except subprocess.CalledProcessError as e:
+             raise SystemError(f"Command failed locally: {e.stderr}")
+
+    # Fallback to Docker
+    client = get_docker_client()
+    try:
+        container = client.containers.get(WG_CONTAINER_NAME)
+        # cmd is a list, exec_run takes string or list. List is safer for args.
+        exec_result = container.exec_run(cmd)
+        
+        if exec_result.exit_code != 0:
+            raise SystemError(f"Command failed in Docker: {exec_result.output.decode()}")
+            
+        return exec_result.output.decode().strip()
+    except docker.errors.NotFound:
+         raise SystemError(f"Executable '{executable}' not found locally and Container '{WG_CONTAINER_NAME}' not found.")
+    except Exception as e:
+        raise SystemError(f"Execution failed: {str(e)}")
 
 def check_wg_installed():
     # When using Docker, we assume the container has it.

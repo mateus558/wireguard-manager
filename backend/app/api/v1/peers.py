@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi.responses import PlainTextResponse
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -9,12 +10,12 @@ from app.core import crypto, config, sys_exec
 
 router = APIRouter()
 
-@router.get("/", response_model=List[Peer])
+@router.get("", response_model=List[Peer])
 def read_peers(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
     peers = db.query(PeerModel).offset(skip).limit(limit).all()
     return peers
 
-@router.post("/", response_model=PeerDetail)
+@router.post("", response_model=PeerDetail)
 def create_peer(peer_in: PeerCreate, db: Session = Depends(get_db)):
     # 1. Generate keys
     try:
@@ -59,7 +60,7 @@ def read_peer(peer_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Peer not found")
     return peer
 
-@router.get("/{peer_id}/config", response_class=str) # response_class=PlainTextResponse?
+@router.get("/{peer_id}/config", response_class=PlainTextResponse)
 def get_peer_config(peer_id: int, db: Session = Depends(get_db)):
     peer = db.query(PeerModel).filter(PeerModel.id == peer_id).first()
     if peer is None:
