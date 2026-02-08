@@ -44,12 +44,12 @@ def create_peer(peer_in: PeerCreate, db: Session = Depends(get_db)):
     db.refresh(db_peer)
 
     # 4. Update WireGuard config
-    # For MVP, we might skip actual system update if running locally without wg
-    # But let's try to generate the file content atleast
-    # all_peers = db.query(PeerModel).all()
-    # server_conf = config.write_server_config(all_peers)
-    
-    # sys_exec.run_wg_syncconf... (skipped for now until we have full setup)
+    all_peers = db.query(PeerModel).all()
+    try:
+        config.write_server_config(all_peers)
+        sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
+    except Exception as e:
+        print(f"Failed to sync WireGuard config: {e}")
 
     return db_peer
 
@@ -79,4 +79,13 @@ def delete_peer(peer_id: int, db: Session = Depends(get_db)):
     
     db.delete(peer)
     db.commit()
+
+    # Sync after delete
+    all_peers = db.query(PeerModel).all()
+    try:
+        config.write_server_config(all_peers)
+        sys_exec.run_wg_syncconf("/etc/wireguard/wg_confs/wg0.conf")
+    except Exception as e:
+        print(f"Failed to sync WireGuard config after delete: {e}")
+
     return peer
