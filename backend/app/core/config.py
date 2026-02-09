@@ -60,11 +60,12 @@ def generate_peer_config(peer: Peer, settings = None) -> str:
     allowed_ips = settings.default_allowed_ips if settings else SERVER_ALLOWED_IPS
     persistent_keepalive = settings.persistent_keepalive if settings else 25
 
+    dns_line = f"DNS = {dns}\n" if dns else ""
+
     config = f"""[Interface]
 PrivateKey = {peer.private_key}
 Address = {peer.allowed_ips}
-DNS = {dns}
-
+{dns_line}
 [Peer]
 PublicKey = {server_pub_key}
 Endpoint = {endpoint}
