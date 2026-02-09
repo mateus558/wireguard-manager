@@ -149,8 +149,8 @@ export function PeerTable() {
                                             {peer.latest_handshake && peer.latest_handshake > 0 ? (
                                                 <>
                                                     <span className={`h-2 w-2 rounded-full ${Date.now() / 1000 - peer.latest_handshake < 180
-                                                            ? "bg-green-500"
-                                                            : "bg-zinc-400"
+                                                        ? "bg-green-500"
+                                                        : "bg-zinc-400"
                                                         }`} />
                                                     <span className="text-muted-foreground">{formatHandshake(peer.latest_handshake)}</span>
                                                 </>
@@ -161,13 +161,13 @@ export function PeerTable() {
                                     </TableCell>
                                     <TableCell>
                                         <div className="flex flex-col text-xs text-muted-foreground">
-                                            <div className="flex items-center gap-1">
+                                            <div className="flex items-center gap-1" title="Downloaded by peer">
                                                 <ArrowDown className="h-3 w-3" />
-                                                <span>{formatBytes(peer.transfer_rx || 0)}</span>
-                                            </div>
-                                            <div className="flex items-center gap-1">
-                                                <ArrowUp className="h-3 w-3" />
                                                 <span>{formatBytes(peer.transfer_tx || 0)}</span>
+                                            </div>
+                                            <div className="flex items-center gap-1" title="Uploaded by peer">
+                                                <ArrowUp className="h-3 w-3" />
+                                                <span>{formatBytes(peer.transfer_rx || 0)}</span>
                                             </div>
                                         </div>
                                     </TableCell>
