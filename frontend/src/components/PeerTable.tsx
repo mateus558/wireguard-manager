@@ -95,7 +95,7 @@ export function PeerTable() {
                                 <TableHead>Status</TableHead>
                                 <TableHead>Name</TableHead>
                                 <TableHead>Public Key</TableHead>
-                                <TableHead>Allowed IPs</TableHead>
+                                <TableHead>Tunnel IP</TableHead>
                                 <TableHead>Last Seen</TableHead>
                                 <TableHead>Transfer</TableHead>
                                 <TableHead className="text-right">Actions</TableHead>

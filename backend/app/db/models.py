@@ -11,6 +11,7 @@ class Peer(Base):
     private_key = Column(String)  # Stored for config generation, restrict access!
     preshared_key = Column(String)
     allowed_ips = Column(String) # e.g. "10.0.0.2/32"
+    client_allowed_ips = Column(String, nullable=True) # Override for peer's config
     endpoint = Column(String, nullable=True) # For site-to-site
     enabled = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now())

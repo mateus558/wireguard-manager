@@ -57,7 +57,13 @@ def generate_peer_config(peer: Peer, settings = None) -> str:
     # Defaults if settings not provided
     endpoint = settings.endpoint_address if settings else SERVER_ENDPOINT
     dns = settings.dns if settings else "1.1.1.1"
-    allowed_ips = settings.default_allowed_ips if settings else SERVER_ALLOWED_IPS
+    
+    # Priority: Peer override > Settings default > Environment default
+    if hasattr(peer, 'client_allowed_ips') and peer.client_allowed_ips:
+        allowed_ips = peer.client_allowed_ips
+    else:
+        allowed_ips = settings.default_allowed_ips if settings else SERVER_ALLOWED_IPS
+        
     persistent_keepalive = settings.persistent_keepalive if settings else 25
 
     dns_line = f"DNS = {dns}\n" if dns else ""

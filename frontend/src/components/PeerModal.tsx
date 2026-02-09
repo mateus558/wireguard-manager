@@ -34,9 +34,15 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
     const { data: peers } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
     const { data: settings } = useSWR<Settings>(endpoints.settings, fetcher);
 
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<{
+        name: string;
+        allowed_ips: string;
+        client_allowed_ips: string;
+        enabled: boolean;
+    }>({
         name: initialData?.name || "",
         allowed_ips: initialData?.allowed_ips || "",
+        client_allowed_ips: initialData?.client_allowed_ips || "",
         enabled: initialData?.enabled ?? true,
     });
 
@@ -62,6 +68,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
             setFormData({
                 name: initialData.name,
                 allowed_ips: initialData.allowed_ips,
+                client_allowed_ips: initialData.client_allowed_ips || "",
                 enabled: initialData.enabled,
             });
         }
@@ -123,7 +130,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
                         </div>
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="ipv4" className="text-right">
-                                Allowed IPs
+                                Tunnel IP
                             </Label>
                             <Input
                                 id="ipv4"
@@ -134,6 +141,24 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
                                 className="col-span-3"
                                 required
                             />
+                        </div>
+                        <div className="grid grid-cols-4 items-center gap-4">
+                            <Label htmlFor="client_routing" className="text-right">
+                                Client Routing
+                            </Label>
+                            <div className="col-span-3 space-y-1">
+                                <Input
+                                    id="client_routing"
+                                    value={formData.client_allowed_ips}
+                                    onChange={(e) =>
+                                        setFormData({ ...formData, client_allowed_ips: e.target.value })
+                                    }
+                                    placeholder="Leave empty for defaults"
+                                />
+                                <p className="text-[0.7rem] text-muted-foreground">
+                                    Override which traffic this client routes through VPN.
+                                </p>
+                            </div>
                         </div>
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="enabled" className="text-right">

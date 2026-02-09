@@ -3,6 +3,7 @@ export interface Peer {
     name: string;
     public_key: string;
     allowed_ips: string;
+    client_allowed_ips?: string;
     endpoint?: string;
     enabled: boolean;
     created_at: string;
@@ -18,6 +19,7 @@ export interface Peer {
 export interface PeerCreate {
     name: string;
     allowed_ips: string;
+    client_allowed_ips?: string;
     endpoint?: string;
     enabled?: boolean;
 }
