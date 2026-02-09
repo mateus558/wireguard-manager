@@ -14,7 +14,7 @@ def get_or_create_settings(db: Session) -> SettingsModel:
         # Default defaults
         settings = SettingsModel(
             endpoint_address=os.getenv("SERVER_ENDPOINT", "localhost:51820"),
-            server_interface_address="10.0.0.1/24",
+            server_interface_address="10.25.50.1/24",
             listen_port=51820,
             dns="1.1.1.1",
             mtu=1420,

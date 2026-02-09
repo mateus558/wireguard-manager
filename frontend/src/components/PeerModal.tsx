@@ -17,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Peer } from "@/types";
-import api, { endpoints, fetcher } from "@/lib/api";
+import api, { endpoints, fetcher, Settings } from "@/lib/api";
 import { getNextAvailableIP } from "@/lib/ip"; // Import the new function
 import { toast } from "sonner";
 
@@ -32,6 +32,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
     const [loading, setLoading] = useState(false);
     const { mutate } = useSWRConfig();
     const { data: peers } = useSWR<Peer[]>(endpoints.peers.list, fetcher);
+    const { data: settings } = useSWR<Settings>(endpoints.settings, fetcher);
 
     const [formData, setFormData] = useState({
         name: initialData?.name || "",
@@ -41,8 +42,17 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
 
     useEffect(() => {
         if (open && !initialData && peers) {
+            // Extract subnet from settings if available (e.g., "10.25.50.1/24" -> "10.25.50")
+            let defaultSubnet = "10.0.0";
+            if (settings?.server_interface_address) {
+                const match = settings.server_interface_address.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d+/);
+                if (match && match[1]) {
+                    defaultSubnet = match[1];
+                }
+            }
+
             // Use the utility to get the next IP
-            const nextIp = getNextAvailableIP(peers);
+            const nextIp = getNextAvailableIP(peers, defaultSubnet);
 
             setFormData(prev => ({
                 ...prev,
@@ -55,7 +65,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
                 enabled: initialData.enabled,
             });
         }
-    }, [open, initialData, peers]);
+    }, [open, initialData, peers, settings]);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
