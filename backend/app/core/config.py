@@ -109,16 +109,18 @@ def write_server_config(peers: List[Peer], settings = None, output_path: str = "
     if settings:
         interface_address = settings.server_interface_address
         listen_port = settings.listen_port
+        external_interface = settings.external_interface
     else:
         interface_address = "10.0.0.1/24"
         listen_port = 51820
+        external_interface = "eth0"
 
     server_interface = f"""[Interface]
 Address = {interface_address}
 ListenPort = {listen_port}
 PrivateKey = {SERVER_PRIVATE_KEY}
-PostUp = iptables -A FORWARD -i wg0 -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-PostDown = iptables -D FORWARD -i wg0 -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
+PostUp = iptables -A FORWARD -i wg0 -j ACCEPT; iptables -t nat -A POSTROUTING -o {external_interface} -j MASQUERADE
+PostDown = iptables -D FORWARD -i wg0 -j ACCEPT; iptables -t nat -D POSTROUTING -o {external_interface} -j MASQUERADE
 """
 
     # 2. Try to preserve the existing PrivateKey if file exists

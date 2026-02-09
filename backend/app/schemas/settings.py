@@ -10,6 +10,7 @@ class SettingsBase(BaseModel):
     mtu: int = Field(1420, description="MTU size")
     persistent_keepalive: int = Field(25, description="Keepalive interval in seconds")
     default_allowed_ips: str = Field("0.0.0.0/0, ::/0", description="Default AllowedIPs for new peers")
+    external_interface: str = Field("eth0", description="External network interface for NAT (e.g. eth0, ens3)")
 
 class SettingsCreate(SettingsBase):
     pass

@@ -19,7 +19,8 @@ def get_or_create_settings(db: Session) -> SettingsModel:
             dns="1.1.1.1",
             mtu=1420,
             persistent_keepalive=25,
-            default_allowed_ips="0.0.0.0/0, ::/0"
+            default_allowed_ips="0.0.0.0/0, ::/0",
+            external_interface="eth0"
         )
         db.add(settings)
         db.commit()
@@ -41,6 +42,7 @@ def update_settings(settings_in: SettingsUpdate, db: Session = Depends(get_db)):
     settings.mtu = settings_in.mtu
     settings.persistent_keepalive = settings_in.persistent_keepalive
     settings.default_allowed_ips = settings_in.default_allowed_ips
+    settings.external_interface = settings_in.external_interface
     
     db.commit()
     db.refresh(settings)

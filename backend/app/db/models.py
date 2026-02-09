@@ -28,4 +28,5 @@ class Settings(Base):
     mtu = Column(Integer, default=1420)
     persistent_keepalive = Column(Integer, default=25)
     default_allowed_ips = Column(String, default="0.0.0.0/0, ::/0")
+    external_interface = Column(String, default="eth0")
     updated_at = Column(DateTime(timezone=True), onupdate=func.now(), server_default=func.now())
