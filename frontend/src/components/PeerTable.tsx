@@ -15,7 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Peer } from "@/types";
 import { QRCodeView } from "./QRCodeView";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { VisuallyHidden } from "./ui/visually-hidden";
 import { Copy, Pencil, QrCode, Search, Trash2 } from "lucide-react";
 import api from "@/lib/api";
@@ -208,6 +208,9 @@ export function PeerTable() {
                                                 <DialogHeader>
                                                     <VisuallyHidden>
                                                         <DialogTitle>Peer QR Code</DialogTitle>
+                                                        <DialogDescription>
+                                                            Scan this QR code with your WireGuard app to configure this peer.
+                                                        </DialogDescription>
                                                     </VisuallyHidden>
                                                 </DialogHeader>
                                                 <QRCodeView peerId={peer.id} />

@@ -24,15 +24,13 @@ export function QRCodeView({ peerId }: QRCodeViewProps) {
     if (!config) return <div className="text-center text-muted-foreground">Loading config...</div>;
 
     const downloadConfig = () => {
-        const blob = new Blob([config], { type: "text/plain" });
-        const url = URL.createObjectURL(blob);
+        const url = `data:text/plain;charset=utf-8,${encodeURIComponent(config)}`;
         const a = document.createElement("a");
         a.href = url;
         a.download = `peer-${peerId}.conf`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
         toast.success("Config downloaded");
     };
 
