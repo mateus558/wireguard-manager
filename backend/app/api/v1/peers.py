@@ -54,6 +54,7 @@ def create_peer(peer_in: PeerCreate, db: Session = Depends(get_db)):
         private_key=private_key,
         preshared_key=preshared_key,
         allowed_ips=peer_in.allowed_ips,
+        client_allowed_ips=peer_in.client_allowed_ips,
         endpoint=peer_in.endpoint,
         enabled=peer_in.enabled
     )
