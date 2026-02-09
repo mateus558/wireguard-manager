@@ -144,7 +144,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
                         </div>
                         <div className="grid grid-cols-4 items-center gap-4">
                             <Label htmlFor="client_routing" className="text-right">
-                                Client Routing
+                                Allowed IPs
                             </Label>
                             <div className="col-span-3 space-y-1">
                                 <Input
@@ -156,7 +156,7 @@ export function PeerModal({ initialData, trigger, onSuccess }: PeerModalProps) {
                                     placeholder="Leave empty for defaults"
                                 />
                                 <p className="text-[0.7rem] text-muted-foreground">
-                                    Override which traffic this client routes through VPN.
+                                    Which IP ranges this client will route through the VPN tunnel.
                                 </p>
                             </div>
                         </div>
