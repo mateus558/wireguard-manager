@@ -15,7 +15,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Peer } from "@/types";
 import { QRCodeView } from "./QRCodeView";
-import { Dialog, DialogContent, DialogTrigger } from "./ui/dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./ui/dialog";
+import { VisuallyHidden } from "./ui/visually-hidden";
 import { Copy, Pencil, QrCode, Search, Trash2 } from "lucide-react";
 import api from "@/lib/api";
 import { toast } from "sonner";
@@ -204,6 +205,11 @@ export function PeerTable() {
                                                 </TooltipContent>
                                             </Tooltip>
                                             <DialogContent>
+                                                <DialogHeader>
+                                                    <VisuallyHidden>
+                                                        <DialogTitle>Peer QR Code</DialogTitle>
+                                                    </VisuallyHidden>
+                                                </DialogHeader>
                                                 <QRCodeView peerId={peer.id} />
                                             </DialogContent>
                                         </Dialog>
