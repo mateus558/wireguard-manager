@@ -42,8 +42,6 @@ A simple, containerized web interface for managing WireGuard VPN peers.
 - **Backend**: Python 3.11+, FastAPI, SQLAlchemy. Located in `backend/`.
 - **Frontend**: Next.js 14, Tailwind CSS, shadcn/ui. Located in `frontend/`.
 
-For detailed development instructions, see [walkthrough.md](walkthrough.md).
-
 ## License
 
 MIT
