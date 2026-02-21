@@ -32,7 +32,7 @@ import {
     AlertDialogTitle,
     AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import {
     Tooltip,
@@ -41,7 +41,7 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { formatBytes, formatHandshake } from "@/lib/utils";
-import { ArrowDown, ArrowUp, Activity } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 export function PeerTable() {
     const { data: peers, error, isLoading } = useSWR<Peer[]>(endpoints.peers.list, fetcher, {
@@ -49,6 +49,41 @@ export function PeerTable() {
     });
     const { mutate } = useSWRConfig();
     const [searchQuery, setSearchQuery] = useState("");
+
+    // Track calculated speeds (bytes per second)
+    const [speeds, setSpeeds] = useState<Record<number, { tx: number, rx: number }>>({});
+    // Store previous fetch data and timestamp to calculate delta
+    const prevDataRef = useRef<{ peers: Peer[], timestamp: number } | null>(null);
+
+    useEffect(() => {
+        if (!peers) return;
+        const now = Date.now();
+
+        if (prevDataRef.current) {
+            const { peers: prevPeers, timestamp: prevTime } = prevDataRef.current;
+            const timeDiff = (now - prevTime) / 1000; // time elapsed in seconds
+
+            if (timeDiff > 0) {
+                const newSpeeds: Record<number, { tx: number, rx: number }> = {};
+                peers.forEach(peer => {
+                    const prevPeer = prevPeers.find(p => p.id === peer.id);
+                    if (prevPeer) {
+                        // Math.max prevents negative speeds if the wg interface resets
+                        const txDiff = Math.max(0, (peer.transfer_tx || 0) - (prevPeer.transfer_tx || 0));
+                        const rxDiff = Math.max(0, (peer.transfer_rx || 0) - (prevPeer.transfer_rx || 0));
+                        newSpeeds[peer.id] = {
+                            tx: txDiff / timeDiff,
+                            rx: rxDiff / timeDiff
+                        };
+                    }
+                });
+                setSpeeds(newSpeeds);
+            }
+        }
+
+        // Store current data for the next polling cycle
+        prevDataRef.current = { peers, timestamp: now };
+    }, [peers]);
 
     if (isLoading) return <div className="text-center py-4">Loading peers...</div>;
     if (error) return <div className="text-center py-4 text-destructive">Error loading peers</div>;
@@ -149,7 +184,8 @@ export function PeerTable() {
                                         <div className="flex items-center gap-2 text-sm">
                                             {peer.latest_handshake && peer.latest_handshake > 0 ? (
                                                 <>
-                                                    <span className={`h-2 w-2 rounded-full ${Date.now() / 1000 - peer.latest_handshake < 180
+                                                    {/* eslint-disable-next-line react-hooks/purity */}
+                                                    <span className={`h-2 w-2 rounded-full ${Math.floor(Date.now() / 1000) - peer.latest_handshake < 180
                                                         ? "bg-green-500"
                                                         : "bg-zinc-400"
                                                         }`} />
@@ -161,14 +197,35 @@ export function PeerTable() {
                                         </div>
                                     </TableCell>
                                     <TableCell>
-                                        <div className="flex flex-col text-xs text-muted-foreground">
-                                            <div className="flex items-center gap-1" title="Downloaded by peer">
-                                                <ArrowDown className="h-3 w-3" />
-                                                <span>{formatBytes(peer.transfer_tx || 0)}</span>
+                                        <div className="flex flex-col gap-2 text-xs">
+                                            {/* Current Speed */}
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-semibold uppercase text-muted-foreground mb-0.5">Speed</span>
+                                                <div className="flex items-center gap-3">
+                                                    <div className="flex items-center gap-1 text-sky-500" title="Current Download Speed">
+                                                        <ArrowDown className="h-3 w-3" />
+                                                        <span>{speeds[peer.id] ? `${formatBytes(speeds[peer.id].tx)}/s` : '0 B/s'}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1 text-emerald-500" title="Current Upload Speed">
+                                                        <ArrowUp className="h-3 w-3" />
+                                                        <span>{speeds[peer.id] ? `${formatBytes(speeds[peer.id].rx)}/s` : '0 B/s'}</span>
+                                                    </div>
+                                                </div>
                                             </div>
-                                            <div className="flex items-center gap-1" title="Uploaded by peer">
-                                                <ArrowUp className="h-3 w-3" />
-                                                <span>{formatBytes(peer.transfer_rx || 0)}</span>
+
+                                            {/* Cumulative Total */}
+                                            <div className="flex flex-col">
+                                                <span className="text-[10px] font-semibold uppercase text-muted-foreground mb-0.5">Total</span>
+                                                <div className="flex items-center gap-3 text-muted-foreground">
+                                                    <div className="flex items-center gap-1" title="Total Downloaded by peer">
+                                                        <ArrowDown className="h-3 w-3" />
+                                                        <span>{formatBytes(peer.transfer_tx || 0)}</span>
+                                                    </div>
+                                                    <div className="flex items-center gap-1" title="Total Uploaded by peer">
+                                                        <ArrowUp className="h-3 w-3" />
+                                                        <span>{formatBytes(peer.transfer_rx || 0)}</span>
+                                                    </div>
+                                                </div>
                                             </div>
                                         </div>
                                     </TableCell>
