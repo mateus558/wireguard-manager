@@ -1,6 +1,6 @@
 # WireGuard Manager
 
-A simple, containerized web interface for managing WireGuard VPN peers.
+WireGuard Manager is a modern, high-performance web interface and REST API designed to simplify the orchestration and monitoring of WireGuard VPN peers. Built with a focus on ease of use and real-time visibility, it allows administrators to manage robust road-warrior setups and site-to-site VPN configurations—connecting entire remote networks through a clean, responsive dashboard while leveraging the stability of the linuxserver/wireguard container.
 
 ![WireGuard Manager Dashboard](resources/screen.png)
 
