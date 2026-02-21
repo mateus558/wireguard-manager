@@ -49,4 +49,6 @@ docker/config/
 .vscode/
 *.swp
 *.swo
-.DS_Store
+# Miscellaneous
+implementation_plan.md
+deploy.sh
