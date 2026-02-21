@@ -2,6 +2,8 @@
 
 A simple, containerized web interface for managing WireGuard VPN peers.
 
+![WireGuard Manager Dashboard](resources/screen.png)
+
 ## Features
 
 - **Dashboard**: Visual management of peers with status indicators.
@@ -41,6 +43,48 @@ A simple, containerized web interface for managing WireGuard VPN peers.
 
 - **Backend**: Python 3.11+, FastAPI, SQLAlchemy. Located in `backend/`.
 - **Frontend**: Next.js 14, Tailwind CSS, shadcn/ui. Located in `frontend/`.
+
+# System Architecture
+
+The application is built on a microservices architecture orchestrated with Docker Compose:
+
+```mermaid
+graph TD
+    User((User Browser)) -->|Port 3000| FE[Frontend: Next.js]
+    FE -->|API Proxy| BE[Backend: FastAPI]
+    BE -->|SQLAlchemy| DB[(SQLite DB)]
+    
+    subgraph "Docker Network"
+    BE
+    DB
+    FE
+    end
+
+    BE -->|Docker Exec / Socket| WG[WireGuard Container]
+    
+    subgraph "VPN Environment"
+    WG -->|Interface wg0| Kernel[Host Kernel Module]
+    WG -->|Mapped Configs| Vol[Shared Volumes]
+    end
+```
+
+# Component Breakdown
+
+## Frontend
+
+A React-based UI that handles state management and calculates live transfer speeds.
+
+## Backend
+
+Manages peer data and server settings. It handles the "heavy lifting" of key generation and configuration syncing.
+
+## WireGuard Container
+
+We utilize the `linuxserver/wireguard` image. The backend interacts with this container using `wg syncconf` to apply changes without restarting the VPN service.
+
+## Docker Socket
+
+The backend requires access to `/var/run/docker.sock` to check the VPN status and execute commands inside the peer container.
 
 ## License
 
